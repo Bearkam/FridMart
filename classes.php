@@ -5,7 +5,7 @@
 class Database {
     private $koneksi;   // private: hanya bisa diakses dari dalam class ini
  
-    public function __construct($host = 'localhost', $user = 'fridmart_root2', $pass = 'admin12345', $nama = 'fridmart_sistem_informasi_kasir') {
+    public function __construct($host = 'localhost', $user = 'root', $pass = '', $nama = 'fridmart_sistem_informasi_kasir') {
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);   // kegagalan query dilempar sebagai exception
         $this->koneksi = new mysqli($host, $user, $pass, $nama);
         $this->koneksi->set_charset('utf8mb4');
