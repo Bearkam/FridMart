@@ -1,8 +1,34 @@
 <?php
 require 'function.php';
+require_once 'graph.php';
 wajibRole(['pelanggan']);
 
 [$items, $total] = ambilKeranjang($koneksi);
+
+// Rekomendasi "sering dibeli bersama" (graph). Pesanan yang dibatalkan tidak dihitung.
+$saran = [];
+if ($items) {
+    $pesanan = [];
+    $q = mysqli_query($koneksi,
+        "SELECT d.idpesanan, d.idproduk FROM detailpesanan d
+         JOIN pesanan p ON p.idpesanan = d.idpesanan
+         WHERE p.stok_dikembalikan = 0");
+    while ($r = mysqli_fetch_assoc($q)) {
+        $pesanan[$r['idpesanan']][] = (int)$r['idproduk'];
+    }
+    $diKeranjang = array_map('intval', array_column($items, 'idproduk'));
+    $kandidat = rekomendasi(bangunGraph($pesanan), $diKeranjang, PHP_INT_MAX);
+
+    $stmt = mysqli_prepare($koneksi, "SELECT idproduk, namaproduk, harga FROM produk WHERE idproduk = ? AND stok > 0");
+    foreach ($kandidat as $idproduk => $bobot) {
+        mysqli_stmt_bind_param($stmt, 'i', $idproduk);
+        mysqli_stmt_execute($stmt);
+        if ($p = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))) {
+            $saran[] = $p + ['bobot' => $bobot];
+        }
+        if (count($saran) === 3) break;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -68,6 +94,25 @@ wajibRole(['pelanggan']);
             <a href="checkout.php" class="btn">Lanjut ke Checkout &raquo;</a>
         </div>
     </div>
+
+    <?php if ($saran) { ?>
+    <h3>Sering dibeli bersama</h3>
+    <div class="product-list">
+    <?php foreach ($saran as $p) { ?>
+        <div class="product-card">
+            <div class="product-info">
+                <h3><?= htmlspecialchars($p['namaproduk']); ?></h3>
+                <p class="product-price">Rp<?= number_format($p['harga'], 0, ',', '.'); ?></p>
+                <form method="post">
+                    <input type="hidden" name="idproduk" value="<?= $p['idproduk']; ?>">
+                    <input type="hidden" name="jumlah" value="1">
+                    <button type="submit" name="tambahkeranjang">Tambah</button>
+                </form>
+            </div>
+        </div>
+    <?php } ?>
+    </div>
+    <?php } ?>
 
 <?php } ?>
 </main>
