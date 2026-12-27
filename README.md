@@ -28,8 +28,8 @@ Kebutuhan: PHP 8, MySQL 8, Composer, dan web server (Laragon atau XAMPP).
 1. Clone repositori ke folder web server.
 
    ```bash
-   git clone https://github.com/USERNAME/NAMA-REPO.git
-   cd NAMA-REPO
+   git clone https://github.com/Bearkam/FridMart.git
+   cd FridMart
    composer install
    ```
 
